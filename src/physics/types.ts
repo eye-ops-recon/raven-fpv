@@ -1,7 +1,10 @@
 export type State = {
     readonly z: number;                        // height
-    readonly v: number;                        // velocity
+    readonly x: number;                        // x position 
+    readonly vz: number;                       // vertical velocity
+    readonly vx: number;                       // horizontal velocity
     readonly motor: number;                    // motor output
+    readonly theta: number;                    // angle of the tip by radians  0 while drone is flat  direction: positive counter clockwise
 };
 
 export type Params = {

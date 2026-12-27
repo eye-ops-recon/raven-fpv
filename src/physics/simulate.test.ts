@@ -1,5 +1,6 @@
 import { describe, it, assert, expect } from "vitest";
 import { defaultParams } from "./defaultParams";
+import { defaultState } from "./defaultState";
 import { createConstantInputArray } from './createConstantInputArray'
 import type { Input, State } from './types'
 import { simulate } from "./simulate";
@@ -11,7 +12,7 @@ const dt = 0.001;
 
 describe("simulation", () => {
     it("state number = input +1", () => {
-        let state = {v: 0, z: 10, motor: 0};
+        const state = {...defaultState, z: 10};
         let states: State[] = [];
         const sticks: Input[] = createConstantInputArray({stick: 0.64}, 10, dt);
 
@@ -20,16 +21,15 @@ describe("simulation", () => {
         `Length of States = ${states.length}, Length of Sticks = ${sticks.length}`);
     })
     it("first element equals initial state", () => {
-        let state = {v: 0, z: 10, motor: 0};
+        const state = {...defaultState, z: 10};
         let states: State[] = [];
         const sticks: Input[] = createConstantInputArray({stick: 0.64}, 10, dt);
         states = simulate(state, params, sticks, dt);
 
-        assert(state.v === states[0].v && state.z === states[0].z && state.motor === states[0].motor, 
-            `v = ${state.v}, z = ${state.z}, motor = ${state.motor}`);
+        expect(states[0]).toEqual(state);
     })
     it("determinism", () => {
-        let state = {v: 0, z: 10, motor: 0};
+        const state = {...defaultState, z: 10};
         let states1: State[] = [];
         let states2: State[] = [];
 

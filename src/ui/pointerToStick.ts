@@ -1,5 +1,7 @@
+/*
+
 import { clamp } from "../math/clamp";
-import { inverseLerp, lerp } from "../math/remap";
+import { remap } from "../math/remap";
 
 
 export function pointerToStick(top: number, height: number, y: number, margin: number): number{
@@ -9,11 +11,13 @@ export function pointerToStick(top: number, height: number, y: number, margin: n
 
     // Derivation: docs/derivations/pointer-to-stick.md
     
-    const unclampedStick = inverseLerp(
+    const unclampedStick = remap(
         lerp(top + height, top, margin),
         lerp(top, top + height, margin), 
         y
     );
 
-    return clamp(unclampedStick, 0, 1);
+    return clamp(0, 0, 1);
 }
+
+*/

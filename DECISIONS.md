@@ -35,6 +35,7 @@ Formulas, default values and their sources are listed in [docs/references.md](do
 - **Alternatives:** A class with mutable fields (`drone.update(dt)`). Familiar from C++ game engines, but hidden state makes tests harder to reason about.
 
 ### A3. `State`, `Params` and `Input` are separate types
+**Partly superseded by A12 and A13:** in 2D, `State` holds `x`, `z`, `vx`, `vz`, `theta` and `motor`. The split into three types and the rule for new quantities still hold.
 - **Decision:**
   - `State`: what changes every step (`z`, `v`, `motor`: the actual motor output, 0..1).
   - `Params`: properties of the drone and the world, constant during a run (mass, max thrust, drag, curve settings).
@@ -95,6 +96,24 @@ Formulas, default values and their sources are listed in [docs/references.md](do
 - **Alternatives:** A list that carries its own `dt` (`{ dt, inputs }`), like a WAV file that stores its sample rate; `simulate` would read `dt` from it, so a mismatch would be impossible. Rejected for now.
 - **Risk:** A mismatch is silent. A 5 s list built at `dt = 0.01` (500 inputs) and simulated at `dt = 0.001` flies for 0.5 s, with the stick movements 10 times faster. Rule: one `const dt` per test, used in both calls.
 - **Evidence of the risk:** Lessons learned, "a signature change moved the meaning of an argument".
+
+### A12. Velocity is stored as two components
+- **Decision:** `State` holds the 2D velocity as `vx` (along x) and `vz` (along z), both in m/s.
+- **Why:** Forces add per axis, so each component is updated with one addition. Example: over 0.1 s gravity takes about 1 m/s from `vz` and leaves `vx` alone, so (3, 4) becomes (3, 3).
+- **Alternatives:**
+  - Speed + direction of motion: also two numbers and just as complete, but every step has to split it into components, add, and convert back. The direction is undefined at zero speed (hover).
+  - A single `v`, as in 1D: loses the direction.
+- **Detail:** Speed and direction are derived when needed (e.g. for display) and never stored.
+- **Evidence:** Two level drones at (0, 10) both have speed 5. One moves up and is at (0, 15) after 1 s, the other moves forward and is at (5, 10). With a single `v` their states are identical.
+
+### A13. Axes and the sign of theta
+- **Decision:** Side view: `x` points forward (right), `z` points up. `theta` is the pitch angle in radians. `theta = 0` is level, positive is counterclockwise. Nose forward is negative and moves the drone toward +x.
+- **Why:** This is the standard mathematical convention, so the 2D rotation formula works unchanged, with no extra signs.
+- **Cost:** Pushing the stick forward has to give a negative `theta`, so the sign is flipped once on the way from the stick.
+- **Alternatives:**
+  - Nose forward positive: easier to remember, but adds a sign to the rotation formula.
+  - Storing (cos θ, sin θ), like a complex number: no angle wrapping, but two numbers that must be kept at length 1. In 2D rotations simply add, so one angle is enough.
+- **Evidence:** To be added with the first tilt test.
 
 ---
 
@@ -175,6 +194,22 @@ Formulas, default values and their sources are listed in [docs/references.md](do
 - **Decision:** `airForce` (then `netForce`) no longer takes `input`. Thrust is computed from `state.motor`.
 - **Why:** Since K6 the stick reaches the physics only through the motor, just like on the real drone. The pilot is not part of the physics (A3); `input` is used only in `step`, to compute the motor command.
 
+### F7. Drag is computed from the total speed, then split
+- **Decision:** `drag = ½ρ·Cd·A · |v| · (vx, vz)`, with `|v| = √(vx² + vz²)`.
+- **Why:** Drag must depend on how fast the drone moves, not on its direction. It always points exactly against the motion.
+- **Alternatives:**
+  - `v·|v|` separately on each axis: wrong on diagonals. At (3, 4) it gives 18.4 instead of 25 (with ½ρ·Cd·A = 1).
+  - Finding the angle first, then splitting with sin/cos: same result, more work, and undefined at zero speed.
+- **Detail:** With `vx = 0` it reduces to the 1D formula `vz · |vz|` (F2).
+- **Evidence:** Hand check: (3, 4) gives (15, 20), length 25. Test to be added.
+
+### F8. Thrust points along the drone's up axis
+- **Decision:** `thrust = T · (−sin θ, cos θ)`, with `T = maxThrust · u²` (F4).
+- **Why:** Relative to the drone, thrust is always (0, T). `theta` is the current total angle, so one rotation of (0, T) gives the thrust in world axes.
+- **Alternatives:**
+  - Rotating the previous thrust by the change in angle: same result, but needs the previous step.
+  - `T · (cos(90° + θ), sin(90° + θ))`: the same formula before simplifying, but `Math.cos(Math.PI / 2)` is 6e-17, so a level drone would drift.
+- **Evidence:** Hand check: T = 6 N at −30° gives (3, 5.2) N. Test to be added.
 ---
 
 ## Throttle curve
@@ -265,6 +300,12 @@ Formulas, default values and their sources are listed in [docs/references.md](do
 - **Why:** It gives the takeoff test an independent expected value (T1), and it is a number worth showing in the motor lag lesson: at full throttle from a stopped motor the drone waits ≈ 12.5 ms before it lifts.
 - **Evidence:** Simulated with dt = 1 ms the drone lifts at 13 ms; the formula gives 12.544 ms. Within one dt, never earlier (T5).
 
+### G5. In 2D, touching the ground stops and levels the drone
+- **Decision:** On contact `z`, `vz`, `vx` and `theta` become 0. `x` is kept. The normal force only acts along z.
+- **Why:** A drone at rest on flat ground sits on its body, so it is level. Keeping a tilt would let thrust push a parked drone sideways a little every step.
+- **Alternatives:** Sliding with friction (deferred). Keeping `theta` on contact.
+- **Known limit:** A drone that lands upside down is turned upright instantly.
+
 ---
 
 ## Testing
@@ -304,6 +345,7 @@ Formulas, default values and their sources are listed in [docs/references.md](do
 - **Ground effect:** near the ground, the same motor output gives more thrust (air cushion under the props; strong on ducted cinewhoops like the Cinelog35). Single-rotor model: `T_IGE / T_OGE = 1 / (1 − (R / 4z)²)` (Cheeseman–Bennett, 1955), noticeable below about one prop diameter. Deferred to 3D: the realistic version is per motor, since a tilted drone has each motor at a different height, which also creates a torque.
 - **Bouncing on landing:** restitution coefficient (G2). Until 3D.
 - **Motor idle:** armed motors spin at a small idle output even at zero stick (Betaflight motor idle). Deferred to 2D. `takeoffDelay` already supports a non-zero starting motor.
+- **Direction-dependent drag area:** a quad is wide from above and thin from the side, so the area facing the air changes with the angle. One fixed `area` for now.
 
 ---
 
