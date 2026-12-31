@@ -6,19 +6,19 @@ const params = defaultParams;
 
 describe('throttleCurvePoint', () => {
     it('Stick at 0 with 0 expo', () => {
-        const r = applyThrottleCurve(0, params.mid, params.expo);
+        const r = applyThrottleCurve(0, params.throttleMid, params.throttleExpo);
         assert(Math.abs(r - 0) < 1e-9, `r = ${r}`);
     });
     it('Stick at 1 with 0 expo', () => {
-        const r = applyThrottleCurve(1, params.mid, params.expo);
+        const r = applyThrottleCurve(1, params.throttleMid, params.throttleExpo);
         assert(Math.abs(r - 1) < 1e-9, `r = ${r}`);
     });
     it('Stick at mid with 0 expo', () => {
-        const r = applyThrottleCurve(params.mid, params.mid, params.expo);
-        assert(Math.abs(r - params.mid) < 1e-9, `r = ${r}`);
+        const r = applyThrottleCurve(params.throttleMid, params.throttleMid, params.throttleExpo);
+        assert(Math.abs(r - params.throttleMid) < 1e-9, `r = ${r}`);
     });
     it('Stick at random location with 0 expo', () => {
-        const r = applyThrottleCurve(0.82, params.mid, 0);
+        const r = applyThrottleCurve(0.82, params.throttleMid, 0);
         assert(Math.abs(r - 0.82) < 1e-9, `r = ${r}`);
     });
     it('Stick at 0 with expo', () => {

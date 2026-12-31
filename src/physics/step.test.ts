@@ -14,8 +14,8 @@ describe('step: motor lag', () => {
         const params = defaultParams;
         const dt = defaultParams.motorTau / 100;
 
-        const sticks0: Input[] = createConstantInputArray({stick: 0}, 10, dt);
-        const sticks07: Input[] = createConstantInputArray({stick: 0.7}, params.motorTau, dt);
+        const sticks0: Input[] = createConstantInputArray({throttleStick: 0, pitchStick: 0}, 10, dt);
+        const sticks07: Input[] = createConstantInputArray({throttleStick: 0.7, pitchStick: 0}, params.motorTau, dt);
 
         let states1: State[] = [];
         let states2: State[] = [];
@@ -23,7 +23,7 @@ describe('step: motor lag', () => {
 
         states1 = simulate(state, params, sticks0, dt);
         states2 = simulate(state, params, sticks07, dt);
-        const motorDesired = motorCommand(params, {stick: 0.7});
+        const motorDesired = motorCommand(params, {throttleStick: 0.7, pitchStick: 0});
         const diff = ((states2[states2.length -1].motor - states1[states1.length -1].motor)
          / (motorDesired - states1[states1.length -1].motor));
         assert(Math.abs(diff - (1 - 1/Math.E)) <  1e-6, 

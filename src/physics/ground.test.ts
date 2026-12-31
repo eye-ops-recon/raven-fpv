@@ -10,7 +10,7 @@ describe("ground", () => {
         const dt = 0.001;
         const duration = 10;
         let state = {...defaultState, z: 10};
-        const input = {stick: 0};
+        const input = {throttleStick: 0, pitchStick: 0};
         for(let i = 0; i < Math.round(duration / dt); i++){
             state = step(state, defaultParams, input, dt);
             assert(state.z >= 0, `z: ${state.z}`);
@@ -21,7 +21,7 @@ describe("ground", () => {
         const dt = 0.001;
         const duration = 10;
         let state = {...defaultState};
-        const input = {stick: 0};
+        const input = {throttleStick: 0, pitchStick: 0};
         for(let i = 0; i < Math.round(duration / dt); i++){
             state = step(state, defaultParams, input, dt);
             assert(state.z === 0 && state.vz === 0, `z: ${state.z}, v: ${state.vz}`);
@@ -31,7 +31,7 @@ describe("ground", () => {
         const dt = 0.001;
         const duration = 10;
         let state = {...defaultState};
-        const input = {stick: 1};
+        const input = {throttleStick: 1, pitchStick: 0};
         let result = Infinity;
         const delay = takeoffDelay(state, defaultParams, input);
 

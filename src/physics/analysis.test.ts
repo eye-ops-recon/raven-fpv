@@ -10,16 +10,16 @@ import { createConstantInputArray } from './createConstantInputArray';
 
 const params = defaultParams;
 
-const hoverStick = findStickForOutput(motorOutputAtHover(params), params.mid, params.expo);
+const hoverStick = findStickForOutput(motorOutputAtHover(params), params.throttleMid, params.throttleExpo);
 
 
 describe('terminalVelocity', () => {
     it('Terminal velocity is ~0 at hover stick', () => {
-        const v = terminalVelocity(params, { stick: hoverStick }, 0);
+        const v = terminalVelocity(params, { throttleStick: hoverStick, pitchStick: 0 }, 0);
         assert(Math.abs(v.x) < 1e-5 && Math.abs(v.z) < 1e-5, `vx = ${v.x}, vz = ${v.z}`);
     });
     it('Net force is 0 at hover stick', () => {
-        const motorWhenStickAtHover = motorCommand(params, {stick: hoverStick});
+        const motorWhenStickAtHover = motorCommand(params, { throttleStick: hoverStick, pitchStick: 0 });
         const F = airForce({...defaultState, motor: motorWhenStickAtHover}, params);
         assert(Math.abs(F.x) < 1e-9 && Math.abs(F.z) < 1e-9, `Fx = ${F.x}, Fz = ${F.z}`);
     });
@@ -27,8 +27,8 @@ describe('terminalVelocity', () => {
 
 describe('Simulation approaches terminal Velocity', () => {
 
-    const sticks0: Input[] = createConstantInputArray({stick: 0}, 30, 0.01);
-    const sticks1: Input[] = createConstantInputArray({stick: 1}, 30, 0.01);
+    const sticks0: Input[] = createConstantInputArray({ throttleStick: 0, pitchStick: 0 }, 30, 0.01);
+    const sticks1: Input[] = createConstantInputArray({ throttleStick: 1, pitchStick: 0 }, 30, 0.01);
 
     it('Climbing full throttle', () => {
         const input = sticks1[0];
@@ -65,9 +65,9 @@ describe('hoverControl', () => {
     });
     it('Hover simulation', () => {
 
-        const curvedParams = {...defaultParams, mid: 0.5, expo: 0.5};
+        const curvedParams = {...defaultParams, throttleMid: 0.5, throttleExpo: 0.5};
         const sticksHover: Input[] = createConstantInputArray(
-            {stick: findStickForOutput(motorOutputAtHover(curvedParams), curvedParams.mid, curvedParams.expo)}, 
+            {throttleStick: findStickForOutput(motorOutputAtHover(curvedParams), curvedParams.throttleMid, curvedParams.throttleExpo), pitchStick:0}, 
             10, 0.01
         );
 

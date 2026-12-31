@@ -25,6 +25,6 @@ export function findStickForOutput(target: number, mid: number, expo: number): n
 }
 
 export function motorCommand(params: Params, input: Input): number{
-    const stick = clamp(input.stick, 0, 1);               
-    return applyThrottleCurve(stick, params.mid, params.expo);
+    const stick = clamp(input.throttleStick, 0, 1);               
+    return applyThrottleCurve(stick, params.throttleMid, params.throttleExpo);
 };

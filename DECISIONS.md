@@ -212,7 +212,7 @@ Formulas, default values and their sources are listed in [docs/references.md](do
 - **Evidence:** Hand check: T = 6 N at −30° gives (3, 5.2) N. Test to be added.
 ---
 
-## Throttle curve
+## Stick curves
 
 ### C1. Two-stage chain: stick → curve → motor output → thrust
 - **Decision:** The throttle curve (a flight controller setting) and thrust (physics) are separate functions in separate files. The stick is clamped to [0, 1] before the curve (see C5). Since K6 the chain has one more link: stick → curve → **command** → lag → motor output → thrust (M1).
@@ -240,6 +240,15 @@ Formulas, default values and their sources are listed in [docs/references.md](do
 - **Alternatives:** Repeating the two lines in each caller. Works today, but the copies drift apart the first time one of them changes.
 - **Recomputed every step:** The command is not cached. It costs nanoseconds, it is always up to date, and once PID exists it changes every step anyway. Real flight controllers do the same.
 
+### C6. Pitch stick → requested turn rate, with three independent settings
+- **Decision:** `rate = S·x + (R − S)·[(1 − e)·x³ + e·x⁵]`, with `x` in [−1, 1], `S = centerSensitivity`, `R = maxRate`, `e = expo`.
+- **Why:** Each setting controls one part of the curve: `S` is the slope at center, `R` is the value at full stick, `e` shapes the middle. Changing one does not move the others. Only odd powers are used, so pushing and pulling the stick are mirror images.
+- **Limits:** `S ≤ R` and `0 ≤ e ≤ 1`, otherwise it throws (A10). Then every coefficient is ≥ 0, so the slope can never turn negative and more stick always means more rate.
+- **Alternatives:**
+  - One setting for the whole curve: a soft center and a fast end cannot be chosen separately.
+  - `S ≤ 1.5·R`: the exact limit without the x⁵ term, but it changes with `e`. `S ≤ R` always holds.
+  - Betaflight Actual Rates: same structure with `x·|x|` and `x⁵·|x|`. It does not throw when `S > R`; the curve becomes a straight line that ends at `S`.
+- **Evidence:** Hand values for S = 100, R = 700, e = 0.8: 0 → 0, 0.5 → 80, 1 → 700, −0.5 → −80. Test to be added.
 ---
 
 ## Motor

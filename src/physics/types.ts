@@ -13,14 +13,19 @@ export type Params = {
     readonly maxThrust: number;                // Unit: Newton
     readonly rho: number;                      // air density
     readonly cd: number;                       // drag coefficient
-    readonly area: number;                     // Unit: Meter Square   Cross-sectional area perpendicular to the direction of motion
-    readonly expo: number;                     // Ratio of mixture density at throttle curve     
-    readonly mid: number;                      // Imaginary midpoint of the throttle curve
+    readonly area: number;                     // Unit: Meter Square,   Cross-sectional area perpendicular to the direction of motion
+    readonly throttleExpo: number;             // Ratio of mixture density at throttle curve    
+    readonly pitchExpo: number;                // between 0 and 1, softens the middle of the pitch rate curve
+    readonly pitchMaxRate: number;             // Unit: rad/s,       Turnover ratio of the full pitch stick
+    readonly pitchCenterSensitivity: number;   // Unit: rad/s per unit stick, slope at center 
+    readonly throttleMid: number;              // Imaginary midpoint of the throttle curve
     readonly motorTau: number;                 // Time value of motors changing speed
+
 }
 
 export type Input = {
-    stick: number,                             // between 0-1
+    throttleStick: number,                     // between 0 and 1
+    pitchStick: number,                        // between -1 and 1 
 }
 
 export type Sample = {
